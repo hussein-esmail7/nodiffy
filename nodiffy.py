@@ -12,6 +12,7 @@ import datetime
 import html
 import os
 import requests
+import pathlib
 
 # Libraries that require installation
 import pydefuddle # pip install pydefuddle
@@ -231,6 +232,7 @@ def check_url(url: str, emails_to: list[str], fmt: str = EMAIL_FORMAT) -> None:
     
 
 def main() -> None:
+    os.chdir(pathlib.Path(__file__).resolve().parent)
     with open("urls.yaml") as f1:
         config_urls = yaml.safe_load(f1)    
     URLS = [[t["url"], t["emails"]] for t in config_urls["targets"]]
