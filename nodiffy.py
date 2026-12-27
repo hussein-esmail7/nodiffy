@@ -14,6 +14,10 @@ import os
 import requests
 import pathlib
 
+import urllib.parse
+
+import luma_scrape # Local file
+
 # Libraries that require installation
 import pydefuddle # pip install pydefuddle
 import yaml # pip install pyyaml
@@ -24,7 +28,7 @@ import yagmail # pip install yagmail
 # ----------------------------------------------------------------------------
 PROGRAM_NAME = "nodiffy"
 __author__ = "Hussein Esmail"
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __email__ = "contact@husseinesmail.xyz"
 SNAPSHOT_DIR = "snapshots" 
 BOOL_PRINTS = True
@@ -54,6 +58,18 @@ def fetch_page_text(url: str) -> str:
         raise ValueError(f"defuddle returned no content for {url}")
     return markdown
 
+def get_root_domain(url: str) -> str:
+    # This function gets the root domain name from a URL
+    # Examples: 
+    #   https://luma.com/9klt1vb9 = luma.com
+    #   https://maps.apple.com/place?place-id=ICFC33208DCD7F7C4 = apple.com
+    if "://" not in url: # Ensure a scheme exists so urlparse populates hostname properly
+        url = "http://" + url
+    hostname =  urllib.parse.urlparse(url).hostname or ""
+    parts = hostname.split(".")
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return hostname
 
 # ----------------------------------------------------------------------------
 # FILE HELPERS ---------------------------------------------------------------
@@ -208,7 +224,16 @@ def check_url(url: str, emails_to: list[str], fmt: str = EMAIL_FORMAT) -> None:
     EMAIL_APPEARANCE = str(config_secrets["EMAIL_APPEARANCE"])
     EMAIL_ADDRESS_FROM_PASSWORD = str(config_secrets["EMAIL_ADDRESS_FROM_PASSWORD"])
     previous_path, current_path = snapshot_paths(url) # Get the path names
-    write_txt(current_path, fetch_page_text(url)) # Fetch and save the current version as a .txt file
+
+    url_domain = get_root_domain(url) # Get the root domain name of the URL to determine how to get the data
+    # Fetch and save the current version as a .txt file
+    if url_domain == "luma.com":
+        # When the regular parser is run on Luma, it returns a lot of unnecessary text, so a custom script was written just for Luma
+        write_txt(current_path, luma_scrape.main(url)) 
+    else:
+        # All other websites
+        write_txt(current_path, fetch_page_text(url)) # Fetch and save the current version as a .txt file
+    
     if not os.path.exists(previous_path): # First run: no baseline yet, so save it and stop
         os.replace(current_path, previous_path)
         print(f"[baseline saved] {url}")
