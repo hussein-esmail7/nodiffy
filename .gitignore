@@ -11,3 +11,5 @@ urls.yaml
 
 # Snapshots folder of sites that are checked (local only)
 snapshots/
+
+__pycache__/
